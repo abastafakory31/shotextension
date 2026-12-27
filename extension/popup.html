@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>X Pistol</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="icons/icon48.png" alt="" width="36" height="36">
+      <div>
+        <h1 data-i18n="title">X Pistol</h1>
+        <p data-i18n="subtitle"></p>
+      </div>
+    </div>
+    <label class="switch big" title="Alt+Shift+G">
+      <input type="checkbox" id="enabled">
+      <span class="track"></span>
+      <span class="sw-label" data-i18n="armed"></span>
+    </label>
+  </header>
+
+  <section>
+    <h2 data-i18n="sec_weapon"></h2>
+    <div class="weapons" id="weapons"></div>
+    <p class="hint" id="weaponDesc"></p>
+  </section>
+
+  <section>
+    <h2 data-i18n="sec_options"></h2>
+
+    <label class="switch"><input type="checkbox" id="sound"><span class="track"></span><span class="sw-label" data-i18n="sound"></span></label>
+    <div class="row">
+      <span data-i18n="volume"></span>
+      <input type="range" id="volume" min="0" max="100" step="1">
+    </div>
+    <div class="row">
+      <span data-i18n="hits"></span>
+      <div class="seg" id="hitsToBreak">
+        <button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button>
+      </div>
+    </div>
+    <div class="row">
+      <span data-i18n="debris"></span>
+      <select id="debris">
+        <option value="low" data-i18n="debris_low"></option>
+        <option value="normal" data-i18n="debris_normal"></option>
+        <option value="high" data-i18n="debris_high"></option>
+      </select>
+    </div>
+
+    <label class="switch"><input type="checkbox" id="keepHidden"><span class="track"></span><span class="sw-label" data-i18n="keepHidden"></span></label>
+    <label class="switch"><input type="checkbox" id="infiniteAmmo"><span class="track"></span><span class="sw-label" data-i18n="infiniteAmmo"></span></label>
+    <label class="switch"><input type="checkbox" id="autoReload"><span class="track"></span><span class="sw-label" data-i18n="autoReload"></span></label>
+    <label class="switch"><input type="checkbox" id="showHud"><span class="track"></span><span class="sw-label" data-i18n="showHud"></span></label>
+    <label class="switch"><input type="checkbox" id="targetLock"><span class="track"></span><span class="sw-label" data-i18n="targetLock"></span></label>
+    <label class="switch"><input type="checkbox" id="cursorOnlyOnTweets"><span class="track"></span><span class="sw-label" data-i18n="tweetsOnly"></span></label>
+    <label class="switch"><input type="checkbox" id="reducedEffects"><span class="track"></span><span class="sw-label" data-i18n="reducedEffects"></span></label>
+  </section>
+
+  <section>
+    <h2 data-i18n="sec_protect"></h2>
+    <label class="switch"><input type="checkbox" id="protectOwn"><span class="track"></span><span class="sw-label" data-i18n="protectOwn"></span></label>
+    <textarea id="protectedAccounts" rows="3" spellcheck="false" dir="ltr"></textarea>
+    <p class="hint" data-i18n="protected_hint"></p>
+  </section>
+
+  <section>
+    <h2 data-i18n="sec_stats"></h2>
+    <div class="stats">
+      <div><b id="stTotal">0</b><span data-i18n="stat_total"></span></div>
+      <div><b id="stToday">0</b><span data-i18n="stat_today"></span></div>
+      <div><b id="stBest">0</b><span data-i18n="stat_best"></span></div>
+      <div><b id="stHidden">0</b><span data-i18n="stat_hidden"></span></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="restore" data-i18n="restore"></button>
+      <button class="btn ghost" id="resetStats" data-i18n="resetStats"></button>
+    </div>
+  </section>
+
+  <section>
+    <div class="row">
+      <span data-i18n="language"></span>
+      <select id="lang">
+        <option value="auto" data-i18n="lang_auto"></option>
+        <option value="en">English</option>
+        <option value="fa">فارسی</option>
+      </select>
+    </div>
+    <p class="hint"><b data-i18n="hotkeys"></b>: <span data-i18n="hotkeys_body"></span></p>
+  </section>
+
+
+  <section id="online-section" class="online-section">
+    <h2>Online account</h2>
+    <div id="online-register">
+      <p class="hint">Sign in to send shots to other registered X Pistol users and receive live notifications. No X password or OAuth required.</p>
+      <form id="form-start" class="online-form">
+        <label for="handle">Your X username</label>
+        <div class="online-row"><span>@</span><input id="handle" type="text" maxlength="15" placeholder="username" autocomplete="off" required></div>
+        <button id="btn-start" class="btn" type="submit">Get verification code</button>
+      </form>
+      <form id="form-verify" class="online-form" hidden>
+        <p class="hint">Post this exact text in a public tweet, then paste its URL. The code expires in 15 minutes.</p>
+        <p class="online-code" id="code-display">XP-XXXXXX</p>
+        <p class="hint" id="instr-display"></p>
+        <label for="tweet-url">Public tweet URL</label>
+        <input id="tweet-url" type="url" placeholder="https://x.com/you/status/…" required>
+        <button id="btn-verify" class="btn" type="submit">Verify and sign in</button>
+        <button id="btn-cancel-attempt" class="btn ghost" type="button">Use another username</button>
+      </form>
+    </div>
+    <div id="online-account" hidden>
+      <p class="who">Signed in as <strong id="who">@…</strong> <button id="btn-logout" class="small danger" type="button">Sign out</button></p>
+      <nav class="online-tabs"><button class="online-tab active" data-tab="history" type="button">Incoming shots</button><button class="online-tab" data-tab="settings" type="button">Online settings</button></nav>
+      <div id="online-history-tab"><ul id="history" class="history"></ul><p id="history-empty" class="hint" hidden>No incoming shots yet.</p></div>
+      <div id="online-settings-tab" hidden>
+        <label class="switch"><input type="checkbox" id="pref-receiving"><span class="track"></span><span>Receive shots from others</span></label>
+        <label class="switch"><input type="checkbox" id="pref-notify"><span class="track"></span><span>Desktop notifications</span></label>
+        <label class="switch"><input type="checkbox" id="pref-overlay"><span class="track"></span><span>Incoming attack overlay</span></label>
+        <label class="switch"><input type="checkbox" id="pref-sound"><span class="track"></span><span>Incoming attack sound</span></label>
+        <h3>Blocked accounts</h3><ul id="block-list" class="rel-list"></ul>
+        <form id="form-block" class="online-row"><input id="block-handle" maxlength="15" placeholder="username"><button class="small" type="submit">Block</button></form>
+        <h3>Muted accounts</h3><ul id="mute-list" class="rel-list"></ul>
+        <form id="form-mute" class="online-row"><input id="mute-handle" maxlength="15" placeholder="username"><button class="small" type="submit">Mute</button></form>
+      </div>
+    </div>
+    <p id="online-msg" class="online-msg" role="status"></p>
+  </section>
+
+  <footer data-i18n="footer"></footer>
+
+  <script src="shared.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

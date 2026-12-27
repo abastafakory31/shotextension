@@ -1,0 +1,79 @@
+# X Pistol 2.0 backend — local/production compose.
+# Per the v2 design: PostgreSQL and Redis run as containers on the same
+# server as the app. Three app processes share them: api, realtime, worker.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: xpistol
+      POSTGRES_USER: xpistol
+      POSTGRES_PASSWORD: ${PGPASSWORD:-xpistol}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U xpistol -d xpistol"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "no", "--save", ""]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build: .
+    # entrypoint.sh (in the image) runs `manage.py migrate` first, then
+    # replaces itself with the command below (Fix 1).
+    command: ["daphne", "-b", "0.0.0.0", "-p", "8000", "xpistol.asgi:application"]
+    environment: &app_env
+      DJANGO_SETTINGS_MODULE: xpistol.settings
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY}
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-0}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      PGHOST: db
+      PGDATABASE: xpistol
+      PGUSER: xpistol
+      PGPASSWORD: ${PGPASSWORD:-xpistol}
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Same image, WebSocket-centric entrypoint (Phase 4 wires the real routing;
+  # for now daphne serves both HTTP and WS in the `api` service).
+  realtime:
+    build: .
+    command: ["daphne", "-b", "0.0.0.0", "-p", "8001", "xpistol.asgi:application"]
+    environment: *app_env
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  worker:
+    build: .
+    command: ["python", "manage.py", "worker"]
+    environment: *app_env
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
